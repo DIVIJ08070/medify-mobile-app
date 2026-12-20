@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+
+# Generated native folders (Continuous Native Generation)
+/ios
+/android
+
+# local env
+.env

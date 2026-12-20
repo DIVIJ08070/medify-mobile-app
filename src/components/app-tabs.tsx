@@ -1,31 +1,34 @@
-import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
+import { NativeTabs } from "expo-router/native-tabs";
+import { staffRoles, useAuth } from "@/lib/auth";
+import { colors, fonts } from "@/lib/theme";
 
-import { Colors } from '@/constants/theme';
-
+/** Native tab bar: iOS UITabBar (Liquid Glass on iOS 26) and Android Material bottom navigation. */
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
-
+  const { user } = useAuth();
+  const isStaff = staffRoles(user).size > 0;
   return (
     <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
+      tintColor={colors.crimson600}
+      iconColor={{ default: colors.muted, selected: colors.crimson600 }}
+      indicatorColor={colors.crimson100}
+      labelStyle={{ fontFamily: fonts.bodySemi, fontSize: 11 }}
+      backgroundColor={colors.paper}
+    >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
-        />
+        <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
       </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
-        />
+      <NativeTabs.Trigger name="visits">
+        <NativeTabs.Trigger.Label>Visits</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "calendar", selected: "calendar" }} md="calendar_month" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="staff" hidden={!isStaff}>
+        <NativeTabs.Trigger.Label>Staff</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "stethoscope", selected: "stethoscope" }} md="medical_services" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="profile">
+        <NativeTabs.Trigger.Label>Me</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "person.crop.circle", selected: "person.crop.circle.fill" }} md="account_circle" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

@@ -1,56 +1,57 @@
-# Welcome to your Expo app 👋
+# Hridyam — mobile app (Android & iPhone)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+The Hridyam Health Care Hospital app, built with Expo (SDK 58, Expo Router). It talks to the same backend as the website.
 
-## Get started
+**Patients:** home with OPD status and services, booking (doctor → time → patient → confirm), visits with live queue position once checked in, family members, cancel, directions. Patients pay at the reception, so there is no online payment.
 
-1. Install dependencies
+**Staff:** a Staff tab appears for staff accounts.
+- **Reception:** today's list, Arrived / Didn't come / Cancel, walk-ins, and the waiting room with reorder.
+- **Doctor screen:** "Now seeing" and "Done — call next", updated live.
+- **Schedule:** close days or times and change places per time (admin only).
 
-   ```bash
-   npm install
-   ```
+Team management stays on the website (`/staff/team`).
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run it
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env     # point at a local backend and turn on test sign-in
+npx expo start           # scan the QR code with Expo Go (Android) or the Camera app (iPhone)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+- `npx expo start --web` runs the same screens in a browser, which is handy for quick checks.
+- The iOS Simulator needs Xcode, which is a free App Store download.
+- The Android emulator needs Android Studio.
 
-### Other setup steps
+| Variable | Meaning |
+| --- | --- |
+| `EXPO_PUBLIC_API_URL` | Backend URL. Default: `https://hridyam-backend.onrender.com`. On a real phone use your computer's LAN IP, e.g. `http://192.168.1.5:8080`; on the Android emulator use `http://10.0.2.2:8080`. |
+| `EXPO_PUBLIC_ENABLE_DEV_LOGIN` | `true` shows the test sign-in. It only works when the backend runs with the `local` profile. |
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Checks
 
-## Learn more
+```bash
+npx tsc --noEmit
+npx expo lint
+npx expo-doctor
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Turning on Google sign-in
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Phone Google sign-in needs:
+1. The hospital's Google OAuth client IDs: web, iOS and Android.
+2. `@react-native-google-signin/google-signin` and its config plugin.
+3. A development or store build. Expo Go can't run it.
 
-## Join the community
+Then implement `googleIdToken()` in `src/lib/google.ts`, set `googleReady = true`, and send the ID token to `POST /v1/auth` the same way the website does.
 
-Join our community of developers creating universal apps.
+## Store builds
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Use EAS (Expo's build service), which needs no Mac or Xcode for builds:
+
+```bash
+npx eas-cli@latest build --platform android   # Play Store .aab
+npx eas-cli@latest build --platform ios       # App Store (needs an Apple Developer account)
+```
+
+App IDs: `com.hridyamhospital.app` (iOS and Android).
