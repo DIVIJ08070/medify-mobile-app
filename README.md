@@ -47,18 +47,19 @@ Then implement `googleIdToken()` in `src/lib/google.ts`, set `googleReady = true
 
 ## Android APK (install directly on a phone)
 
-Builds run on Expo's servers (EAS), so no Android Studio is needed. Sign in to a free Expo account once, then build:
+GitHub builds the APK (`.github/workflows/android-apk.yml`), so no Android Studio or Expo account is needed:
 
-```bash
-npx eas-cli@latest login
-npx eas-cli@latest build --platform android --profile preview
-```
+1. On GitHub open **Actions → Android APK → Run workflow**, or push a tag: `git tag apk-2 && git push origin apk-2`.
+2. When it finishes, open the run and download **Hridyam-apk** (a zip with `Hridyam.apk` inside). You must be signed in to GitHub.
+3. Open `Hridyam.apk` on the phone. Android asks once to allow installs from that app.
 
-When it finishes, open the link or QR code on an Android phone and install the APK. Android asks once to allow installs from the browser.
+Each run also opens the app on an Android emulator and checks that the home screen appears.
 
-The build settings are in `eas.json`. Both profiles use the live backend and have test sign-in turned off.
+These APKs use the live backend, have test sign-in turned off, and are signed with Android's shared debug key. They are for testing only; the Play Store needs a private signing key.
 
 ## Store builds
+
+These use EAS, Expo's build service, with the profiles in `eas.json`. Sign in first with `npx eas-cli@latest login`.
 
 ```bash
 npx eas-cli@latest build --platform android --profile production   # Play Store .aab

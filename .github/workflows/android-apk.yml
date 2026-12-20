@@ -1,0 +1,95 @@
+# Builds an installable Android APK (for testing, not for the Play Store).
+# Start it from the repo's Actions tab ("Run workflow"), or push a tag like apk-1.
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["apk-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Phone APK
+            abis: arm64-v8a,armeabi-v7a
+            emulator: false
+          - name: Launch test on emulator
+            abis: x86_64
+            emulator: true
+    env:
+      EXPO_PUBLIC_API_URL: https://hridyam-backend.onrender.com
+      EXPO_PUBLIC_ENABLE_DEV_LOGIN: "false"
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm ci
+
+      - run: npx tsc --noEmit
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build the APK
+        working-directory: android
+        run: |
+          set -o pipefail
+          if ! ./gradlew assembleRelease --no-daemon --console=plain \
+              -PreactNativeArchitectures=${{ matrix.abis }} \
+              -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" 2>&1 | tee ../gradle.log; then
+            msg=$(grep -nE "What went wrong|error:|FAILED|Caused by|Could not|> " ../gradle.log | tail -25 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Gradle build failed::$msg"
+            exit 1
+          fi
+
+      - name: Check the APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/Hridyam.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify out/Hridyam.apk
+          info=$("$tools/aapt2" dump badging out/Hridyam.apk | grep -E "^(package|native-code|application-label:|minSdkVersion|targetSdkVersion)" | tr '\n' ' ')
+          echo "::notice title=APK::$(du -h out/Hridyam.apk | cut -f1) $info sha256=$(sha256sum out/Hridyam.apk | cut -d' ' -f1)"
+
+      - name: Open the app on an emulator
+        if: matrix.emulator
+        run: bash scripts/android-launch-test.sh out/Hridyam.apk
+
+      - name: Save the APK
+        if: ${{ !matrix.emulator }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: Hridyam-apk
+          path: out/Hridyam.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Save the emulator screenshot
+        if: ${{ matrix.emulator && !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-result
+          path: emulator/
+          if-no-files-found: ignore
+          retention-days: 7
