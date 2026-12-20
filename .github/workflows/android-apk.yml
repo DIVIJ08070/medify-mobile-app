@@ -70,6 +70,8 @@ jobs:
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/apksigner" verify out/Hridyam.apk
           info=$("$tools/aapt2" dump badging out/Hridyam.apk | grep -E "^(package|native-code|application-label:|minSdkVersion|targetSdkVersion)" | tr '\n' ' ')
+          cert=$("$tools/apksigner" verify --print-certs out/Hridyam.apk | grep -m1 "SHA-1" | sed 's/.*: //')
+          echo "::notice title=Signing key SHA-1::$cert"
           echo "::notice title=APK::$(du -h out/Hridyam.apk | cut -f1) $info sha256=$(sha256sum out/Hridyam.apk | cut -d' ' -f1)"
 
       - name: Open the app on an emulator

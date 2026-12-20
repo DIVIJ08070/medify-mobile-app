@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI only: installs the APK on a fresh emulator, opens it and checks the home screen appears.
+# CI only: installs the APK on a fresh emulator, checks the home screen appears, then taps the Google sign-in button.
 set -euo pipefail
 apk=$1
 app=com.hridyamhospital.app
@@ -52,3 +52,42 @@ fi
 seen=$(grep -oE '(text|content-desc)="[^"]+"' "$out/ui.xml" | sort -u | head -25 | tr '\n' ' ')
 echo "::notice title=App opens on Android 15::$seen"
 [ -z "$crash" ] || echo "::warning title=Errors in the log::$crash"
+
+# Sign-in: the button must open Google's screen (or show a message) without crashing the app.
+# The emulator has no Google account, so this can't complete a sign-in.
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$1" >/dev/null 2>&1; }
+adb logcat -c
+adb shell am start -W -a android.intent.action.VIEW -d "hridyam:///login" "$app" >/dev/null
+tap=
+for _ in $(seq 1 15); do
+  sleep 3
+  dump "$out/login.xml" || continue
+  tap=$(python3 - "$out/login.xml" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).iter("node"):
+    if n.get("content-desc") == "Continue with Google" and n.get("enabled") == "true":
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+  )
+  [ -n "$tap" ] && break
+done
+adb exec-out screencap -p >"$out/login.png" || true
+if [ -z "$tap" ]; then
+  echo "::error title=Google button missing or disabled::$(grep -oE '(text|content-desc)="[^"]+"' "$out/login.xml" | head -25 | tr '\n' ' ')"
+  exit 1
+fi
+adb shell input tap $tap
+sleep 15
+dump "$out/google.xml" || true
+adb exec-out screencap -p >"$out/google.png" || true
+adb logcat -d >"$out/logcat-google.txt" || true
+front=$(adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity" | tr -d '\r' | xargs || true)
+if grep -q "FATAL EXCEPTION" "$out/logcat-google.txt" && grep -A3 "FATAL EXCEPTION" "$out/logcat-google.txt" | grep -q "$app"; then
+  echo "::error title=App crashed on Google sign-in::$(grep -A12 'FATAL EXCEPTION' "$out/logcat-google.txt" | head -20 | cut -c1-240 | awk '{printf "%s%%0A", $0}')"
+  exit 1
+fi
+adb shell pidof "$app" >/dev/null || { echo "::error title=App closed on Google sign-in::$front"; exit 1; }
+echo "::notice title=Google button tapped, no crash::front: $front | on screen: $(grep -oE '(text|content-desc)="[^"]+"' "$out/google.xml" 2>/dev/null | sort -u | head -20 | tr '\n' ' ')"

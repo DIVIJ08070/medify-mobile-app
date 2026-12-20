@@ -36,14 +36,18 @@ npx expo lint
 npx expo-doctor
 ```
 
-## Turning on Google sign-in
+## Google sign-in
 
-Phone Google sign-in needs:
-1. The hospital's Google OAuth client IDs: web, iOS and Android.
-2. `@react-native-google-signin/google-signin` and its config plugin.
-3. A development or store build. Expo Go can't run it.
+Works in the installed Android app (`src/lib/google.ts`). It is off in Expo Go and the web preview, which don't contain Google's native library.
 
-Then implement `googleIdToken()` in `src/lib/google.ts`, set `googleReady = true`, and send the ID token to `POST /v1/auth` the same way the website does.
+The app asks Google for a token for the hospital's **Web** client ID, the same one the website and backend use. Google only allows this if the same Google Cloud project also has an **Android** client with:
+
+- Package name: `com.hridyamhospital.app`
+- SHA-1 of the key that signed the app. For the test APKs built on GitHub: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
+
+The Play Store version is signed with a different key, so it needs a second Android client with that key's SHA-1. "Code 10" (DEVELOPER_ERROR) in the app means the package name or SHA-1 doesn't match.
+
+iPhone still needs an iOS client ID, the package's config plugin with `iosUrlScheme` in `app.json`, and `googleReady` switched on for iOS.
 
 ## Android APK (install directly on a phone)
 

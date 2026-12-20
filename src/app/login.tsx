@@ -22,11 +22,14 @@ export default function Login() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const finish = async (what: string, run: () => Promise<LoginResponse>) => {
+  const finish = async (what: string, run: () => Promise<LoginResponse | null>) => {
     setBusy(what);
     setError(null);
     try {
-      const { incomplete } = await completeLogin(await run());
+      const res = await run();
+      // The person closed Google's account picker: stay here, with no error.
+      if (!res) return setBusy(null);
+      const { incomplete } = await completeLogin(res);
       // New accounts swap this screen for the details step; returning users go back to where they were.
       if (incomplete) router.replace("/onboarding");
       else if (router.canGoBack()) router.back();
@@ -71,15 +74,20 @@ export default function Login() {
             accessibilityLabel="Continue with Google"
             accessibilityState={{ disabled: !googleReady }}
             disabled={!googleReady || !!busy}
-            onPress={() => finish("google", async () => endpoints.googleLogin(await googleIdToken()))}
+            onPress={() =>
+              finish("google", async () => {
+                const token = await googleIdToken();
+                return token ? endpoints.googleLogin(token) : null;
+              })
+            }
             style={({ pressed }) => [styles.google, pressed && { backgroundColor: colors.sand }, !googleReady && { opacity: 0.55 }]}
           >
             <GoogleG />
-            <T v="bodyStrong">Continue with Google</T>
+            <T v="bodyStrong">{busy === "google" ? "Signing in…" : "Continue with Google"}</T>
           </Pressable>
           {!googleReady ? (
             <T v="caption" style={{ textAlign: "center", marginTop: -8 }}>
-              Google sign-in switches on with the hospital’s Google setup.
+              Google sign-in works in the installed Android app.
             </T>
           ) : null}
 
