@@ -45,13 +45,24 @@ Phone Google sign-in needs:
 
 Then implement `googleIdToken()` in `src/lib/google.ts`, set `googleReady = true`, and send the ID token to `POST /v1/auth` the same way the website does.
 
-## Store builds
+## Android APK (install directly on a phone)
 
-Use EAS (Expo's build service), which needs no Mac or Xcode for builds:
+Builds run on Expo's servers (EAS), so no Android Studio is needed. Sign in to a free Expo account once, then build:
 
 ```bash
-npx eas-cli@latest build --platform android   # Play Store .aab
-npx eas-cli@latest build --platform ios       # App Store (needs an Apple Developer account)
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile preview
+```
+
+When it finishes, open the link or QR code on an Android phone and install the APK. Android asks once to allow installs from the browser.
+
+The build settings are in `eas.json`. Both profiles use the live backend and have test sign-in turned off.
+
+## Store builds
+
+```bash
+npx eas-cli@latest build --platform android --profile production   # Play Store .aab
+npx eas-cli@latest build --platform ios --profile production       # App Store (needs an Apple Developer account)
 ```
 
 App IDs: `com.hridyamhospital.app` (iOS and Android).
