@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # CI only: installs the APK on a fresh emulator, checks the home screen appears, then taps the Google sign-in button.
 set -euo pipefail
+trap 'echo "::error title=Test script stopped::line $LINENO: $BASH_COMMAND"' ERR
 apk=$1
 app=com.hridyamhospital.app
 image="system-images;android-35;google_apis;x86_64"
@@ -56,23 +57,27 @@ echo "::notice title=App opens on Android 15::$seen"
 # Sign-in: the button must open Google's screen (or show a message) without crashing the app.
 # The emulator has no Google account, so this can't complete a sign-in.
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$1" >/dev/null 2>&1; }
-adb logcat -c
-adb shell am start -W -a android.intent.action.VIEW -d "hridyam:///login" "$app" >/dev/null
-tap=
-for _ in $(seq 1 15); do
-  sleep 3
-  dump "$out/login.xml" || continue
-  tap=$(python3 - "$out/login.xml" <<'PY'
+# Prints "x y" for the middle of the enabled element with this label; nothing if it isn't on screen.
+middle_of() {
+  python3 - "$1" "$2" <<'PY' || true
 import re, sys
 import xml.etree.ElementTree as ET
 for n in ET.parse(sys.argv[1]).iter("node"):
-    if n.get("content-desc") == "Continue with Google" and n.get("enabled") == "true":
+    if n.get("content-desc") == sys.argv[2] and n.get("enabled") == "true":
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
         print((x1 + x2) // 2, (y1 + y2) // 2)
         break
 PY
-  )
-  [ -n "$tap" ] && break
+}
+adb logcat -c || true
+signin=$(middle_of "$out/ui.xml" "Sign in")
+if [ -z "$signin" ]; then echo "::error title=No Sign in button on the home screen::"; exit 1; fi
+adb shell input tap $signin
+tap=
+for _ in $(seq 1 15); do
+  sleep 3
+  if dump "$out/login.xml"; then tap=$(middle_of "$out/login.xml" "Continue with Google"); fi
+  if [ -n "$tap" ]; then break; fi
 done
 adb exec-out screencap -p >"$out/login.png" || true
 if [ -z "$tap" ]; then
