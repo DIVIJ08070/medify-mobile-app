@@ -16,6 +16,7 @@ export const colors = {
   crimson500: "#c8143a",
   crimson600: "#a90f30",
   crimson700: "#8a0c27",
+  crimson800: "#740a22",
   crimson900: "#4a0715",
 
   saffron100: "#fdebd9",
@@ -48,6 +49,19 @@ export const shadow = Platform.select({
   web: { boxShadow: "0 1px 2px rgba(22,33,29,0.05), 0 8px 24px -12px rgba(22,33,29,0.18)" },
   default: { boxShadow: "0px 1px 2px rgba(22,33,29,0.05), 0px 8px 24px -12px rgba(22,33,29,0.18)" },
 }) as object;
+
+/** Deeper, layered shadows for floating cards and the primary button glow. */
+export const elevation = {
+  card: { boxShadow: "0px 1px 2px rgba(22,33,29,0.04), 0px 6px 20px -8px rgba(22,33,29,0.14)" },
+  raised: { boxShadow: "0px 2px 4px rgba(22,33,29,0.06), 0px 18px 40px -16px rgba(22,33,29,0.32)" },
+  glow: { boxShadow: "0px 10px 24px -10px rgba(169,15,48,0.65)" },
+} as const;
+
+/** The brand gradient used on headers and the primary hero surfaces. */
+export const gradients = {
+  crimson: ["#8f0d2b", "#b3133a", "#c8143a"] as const,
+  night: ["rgba(16,24,21,0)", "rgba(16,24,21,0.55)", "rgba(16,24,21,0.92)"] as const,
+};
 
 /** Minimum touch target (Apple HIG 44pt, Material 48dp). */
 export const HIT = 48;

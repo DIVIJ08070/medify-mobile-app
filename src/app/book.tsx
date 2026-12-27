@@ -24,7 +24,7 @@ import { useAuth } from "@/lib/auth";
 import { newId } from "@/lib/confirm";
 import { formatDateLong, formatTime, parseISODate } from "@/lib/format";
 import { directionsUrl, site } from "@/lib/site";
-import { colors, fonts, radius, space } from "@/lib/theme";
+import { colors, elevation, fonts, radius, space } from "@/lib/theme";
 
 type Step = "doctor" | "time" | "patient" | "confirm";
 const STEPS: [Step, string][] = [
@@ -254,7 +254,7 @@ function TimeStep({ doctor, selected, onPick }: { doctor: Doctor; selected: Slot
         </Card>
       ) : (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }} style={{ marginHorizontal: -space.xl }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingTop: 4, paddingBottom: 16 }} style={{ marginHorizontal: -space.xl, marginBottom: -12 }}>
             <View style={{ width: space.xl - 8 }} />
             {byDate.map(([d, list]) => {
               const open = list.filter((s) => s.available).length;
@@ -562,9 +562,9 @@ function Booked({ appt, slot, doctor, patient }: { appt: Appointment; slot: Slot
 const styles = StyleSheet.create({
   bar: { flex: 1, height: 4, borderRadius: 2 },
   back: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start", marginBottom: -8 },
-  docIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.crimson50, alignItems: "center", justifyContent: "center" },
-  day: { width: 72, paddingVertical: 10, borderRadius: radius.lg, alignItems: "center", backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
-  dayOn: { backgroundColor: colors.crimson600, borderColor: colors.crimson600 },
+  docIcon: { width: 52, height: 52, borderRadius: 16, borderCurve: "continuous", backgroundColor: colors.crimson50, alignItems: "center", justifyContent: "center" },
+  day: { width: 72, paddingVertical: 12, borderRadius: 20, borderCurve: "continuous", alignItems: "center", backgroundColor: colors.paper, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(22,33,29,0.08)", ...elevation.card },
+  dayOn: { backgroundColor: colors.crimson600, borderColor: colors.crimson600, ...elevation.glow },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   slot: {
     width: "31%",
@@ -572,15 +572,17 @@ const styles = StyleSheet.create({
     maxWidth: "32%",
     minHeight: 60,
     paddingVertical: 10,
-    borderRadius: radius.md,
+    borderRadius: 16,
+    borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(22,33,29,0.08)",
+    ...elevation.card,
   },
-  slotOn: { backgroundColor: colors.crimson600, borderColor: colors.crimson600 },
-  patient: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.line },
+  slotOn: { backgroundColor: colors.crimson600, borderColor: colors.crimson600, ...elevation.glow },
+  patient: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 20, borderCurve: "continuous", backgroundColor: colors.paper, borderWidth: 1.5, borderColor: "transparent", ...elevation.card },
   patientOn: { borderColor: colors.crimson600, backgroundColor: colors.crimson50 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.crimson600 },
@@ -595,8 +597,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xl,
     paddingTop: 12,
     backgroundColor: colors.paper,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    boxShadow: "0px -10px 30px -12px rgba(22,33,29,0.18)",
   },
   pay: { backgroundColor: colors.crimson50, padding: 14, borderRadius: radius.md, alignItems: "flex-start" },
   tick: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.leaf50, alignItems: "center", justifyContent: "center" },

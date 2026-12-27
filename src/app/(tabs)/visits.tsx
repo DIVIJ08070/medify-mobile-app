@@ -4,14 +4,15 @@ import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarPlus, CalendarX2, LogIn, Navigation, Radio, Ticket, X } from "lucide-react-native";
 import { StatusChip } from "@/components/status";
-import { Banner, Button, Card, Empty, Row, Screen, Segmented, Skeleton, T } from "@/components/ui";
+import { PulseDot, Reveal } from "@/components/motion";
+import { Banner, Button, Card, Empty, PageTitle, Row, Screen, Segmented, Skeleton, T } from "@/components/ui";
 import { ApiError, endpoints, type Appointment } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { confirm } from "@/lib/confirm";
 import { formatTime, parseISODate, todayISO } from "@/lib/format";
 import { useQueueStream } from "@/lib/live";
 import { directionsUrl, site } from "@/lib/site";
-import { colors, radius } from "@/lib/theme";
+import { colors, elevation, fonts, radius, space } from "@/lib/theme";
 
 const ACTIVE = ["PENDING", "CONFIRMED", "REACHED"];
 
@@ -52,11 +53,8 @@ export default function Visits() {
   }, [items]);
 
   const header = (
-    <View style={{ gap: 4, paddingTop: insets.top }}>
-      <T v="eyebrow">Appointments</T>
-      <T v="title" accessibilityRole="header">
-        Your visits
-      </T>
+    <View style={{ paddingTop: insets.top + 8 }}>
+      <PageTitle eyebrow="Appointments" title="Your visits" />
     </View>
   );
 
@@ -116,7 +114,11 @@ export default function Visits() {
           />
         </Card>
       ) : (
-        list.map((a) => <VisitCard key={a.id} appt={a} upcoming={tab === "upcoming"} onChanged={load} />)
+        list.map((a, i) => (
+          <Reveal key={a.id} index={i}>
+            <VisitCard appt={a} upcoming={tab === "upcoming"} onChanged={load} />
+          </Reveal>
+        ))
       )}
       {tab === "upcoming" && upcoming.length > 0 ? <Button title="Book another visit" kind="secondary" icon={CalendarPlus} onPress={() => router.push("/book")} /> : null}
     </Screen>
@@ -147,52 +149,76 @@ function VisitCard({ appt, upcoming, onChanged }: { appt: Appointment; upcoming:
     }
   };
 
+  const live = upcoming && appt.status === "REACHED" && appt.doctor?.id;
   return (
-    <Card style={{ gap: 14, opacity: upcoming ? 1 : 0.92 }}>
-      <Row gap={14} style={{ alignItems: "flex-start" }}>
-        <View style={[styles.date, !upcoming && { backgroundColor: colors.sand }]}>
-          <T v="caption" color={upcoming ? colors.crimson700 : colors.muted} style={{ textTransform: "uppercase" }}>
-            {d.toLocaleDateString("en-IN", { month: "short" })}
+    <View style={[styles.ticket, !upcoming && { opacity: 0.9 }]}>
+      {/* Top: date and time */}
+      <View style={[styles.top, !upcoming && { backgroundColor: colors.sand }]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T v="caption" color={upcoming ? "rgba(255,255,255,0.8)" : colors.muted} style={styles.topLabel}>
+            {d.toLocaleDateString("en-IN", { weekday: "long" })}
           </T>
-          <T v="title" color={upcoming ? colors.crimson700 : colors.ink} style={{ lineHeight: 30 }}>
-            {d.getDate()}
-          </T>
-          <T v="caption" color={upcoming ? colors.crimson700 : colors.muted}>
-            {d.toLocaleDateString("en-IN", { weekday: "short" })}
+          <T style={[styles.topDate, !upcoming && { color: colors.ink }]}>
+            {d.toLocaleDateString("en-IN", { day: "numeric", month: "long" })}
           </T>
         </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Row style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-            <T v="heading">{formatTime(appt.slot.start_time)}</T>
-            <StatusChip status={appt.status} />
-          </Row>
-          <T v="bodyStrong" numberOfLines={1}>
-            {appt.patient?.name ?? "Patient"}
-          </T>
-          <T v="small" numberOfLines={1}>
-            {appt.doctor?.name ?? site.leadDoctor.name}
-            {appt.reason ? ` · “${appt.reason}”` : ""}
-          </T>
+        <View style={{ alignItems: "flex-end", gap: 6 }}>
+          <T style={[styles.topTime, !upcoming && { color: colors.ink }]}>{formatTime(appt.slot.start_time)}</T>
+          <StatusChip status={appt.status} />
         </View>
-      </Row>
+      </View>
 
-      {upcoming && appt.status === "REACHED" && appt.doctor?.id ? <LiveQueue doctorId={appt.doctor.id} appointmentId={appt.id} /> : null}
-      {upcoming && appt.status !== "REACHED" ? (
-        <Row gap={8} style={styles.note}>
-          <Ticket color={colors.crimson600} size={16} />
-          <T v="small" color={colors.crimson700} style={{ flex: 1 }}>
-            Pay ₹{appt.price ?? site.fee} at the reception. Please arrive 10 minutes early.
+      {/* Perforation */}
+      <View style={styles.perf}>
+        <View style={[styles.notch, { left: -12 }]} />
+        <View style={styles.dash} />
+        <View style={[styles.notch, { right: -12 }]} />
+      </View>
+
+      {/* Bottom: who, and what to do */}
+      <View style={{ padding: space.lg, paddingTop: 6, gap: 14 }}>
+        <Row gap={12}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T v="caption" style={styles.label}>
+              Patient
+            </T>
+            <T v="bodyStrong" numberOfLines={1}>
+              {appt.patient?.name ?? "Patient"}
+            </T>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T v="caption" style={styles.label}>
+              Doctor
+            </T>
+            <T v="bodyStrong" numberOfLines={1}>
+              {appt.doctor?.name ?? site.leadDoctor.name}
+            </T>
+          </View>
+        </Row>
+        {appt.reason ? (
+          <T v="small" numberOfLines={2}>
+            “{appt.reason}”
           </T>
-        </Row>
-      ) : null}
-      {error ? <Banner>{error}</Banner> : null}
-      {upcoming ? (
-        <Row gap={10}>
-          <Button title="Directions" kind="secondary" size="sm" icon={Navigation} onPress={() => Linking.openURL(directionsUrl)} style={{ flex: 1 }} />
-          {canCancel ? <Button title="Cancel" kind="danger" size="sm" icon={X} loading={busy} onPress={cancel} style={{ flex: 1 }} /> : null}
-        </Row>
-      ) : null}
-    </Card>
+        ) : null}
+
+        {live ? <LiveQueue doctorId={appt.doctor!.id} appointmentId={appt.id} /> : null}
+        {upcoming && !live ? (
+          <Row gap={8} style={styles.note}>
+            <Ticket color={colors.crimson600} size={16} />
+            <T v="small" color={colors.crimson700} style={{ flex: 1 }}>
+              Pay ₹{appt.price ?? site.fee} at the reception. Please arrive 10 minutes early.
+            </T>
+          </Row>
+        ) : null}
+        {error ? <Banner>{error}</Banner> : null}
+        {upcoming ? (
+          <Row gap={10}>
+            <Button title="Directions" kind="secondary" size="sm" icon={Navigation} onPress={() => Linking.openURL(directionsUrl)} style={{ flex: 1 }} />
+            {canCancel ? <Button title="Cancel" kind="danger" size="sm" icon={X} loading={busy} onPress={cancel} style={{ flex: 1 }} /> : null}
+          </Row>
+        ) : null}
+      </View>
+    </View>
   );
 }
 
@@ -204,28 +230,44 @@ function LiveQueue({ doctorId, appointmentId }: { doctorId: string; appointmentI
   });
   return (
     <View style={styles.live} accessibilityLiveRegion="polite">
-      <Radio color={colors.leaf700} size={18} style={{ opacity: connected ? 1 : 0.5 }} />
-      <View style={{ flex: 1 }}>
+      <View style={styles.queueNum}>
         {position ? (
-          <T v="bodyStrong" color={colors.leaf700}>
-            {position === 1 ? "You’re next — the doctor will call you soon" : `You are #${position} in the queue`}
-          </T>
+          <>
+            <T v="caption" color={colors.leaf700} style={{ fontFamily: fonts.bodyBold }}>
+              No.
+            </T>
+            <T style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.leaf700 }}>{position}</T>
+          </>
         ) : (
-          <T v="bodyStrong" color={colors.leaf700}>
-            You’re checked in
-          </T>
+          <Radio color={colors.leaf700} size={24} />
         )}
-        <T v="caption" color={colors.leaf700}>
-          {connected ? "Live — updates as the queue moves" : "Connecting to the live queue…"}
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="bodyStrong" color={colors.leaf700}>
+          {position === 1 ? "You're next. The doctor will call you soon" : position ? `${position - 1} ${position - 1 === 1 ? "person" : "people"} ahead of you` : "You're checked in"}
         </T>
+        <Row gap={6}>
+          <PulseDot active={connected} />
+          <T v="caption" color={colors.leaf700}>
+            {connected ? "Live. Updates as the queue moves" : "Connecting to the live queue…"}
+          </T>
+        </Row>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  date: { width: 64, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.crimson50, alignItems: "center" },
+  ticket: { backgroundColor: colors.paper, borderRadius: 24, borderCurve: "continuous", overflow: "hidden", ...elevation.card },
+  top: { flexDirection: "row", alignItems: "flex-end", gap: 12, padding: space.lg, paddingBottom: 18, backgroundColor: colors.crimson600 },
+  topLabel: { fontFamily: fonts.bodyBold, textTransform: "uppercase", letterSpacing: 1 },
+  topDate: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: "#fff" },
+  topTime: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, color: "#fff", letterSpacing: -0.5 },
+  perf: { height: 24, justifyContent: "center" },
+  notch: { position: "absolute", top: 0, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.canvas },
+  dash: { marginHorizontal: 18, borderTopWidth: 2, borderColor: colors.line, borderStyle: "dashed" },
+  label: { fontFamily: fonts.bodyBold, textTransform: "uppercase", letterSpacing: 0.8 },
   note: { backgroundColor: colors.crimson50, padding: 12, borderRadius: radius.md, alignItems: "flex-start" },
-  live: { flexDirection: "row", gap: 12, alignItems: "center", backgroundColor: colors.leaf50, padding: 14, borderRadius: radius.md },
+  live: { flexDirection: "row", gap: 14, alignItems: "center", backgroundColor: colors.leaf50, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: colors.leaf100 },
+  queueNum: { width: 64, height: 64, borderRadius: 18, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
 });
-

@@ -71,7 +71,7 @@ PY
 }
 adb logcat -c || true
 signin=$(middle_of "$out/ui.xml" "Sign in")
-if [ -z "$signin" ]; then echo "::error title=No Sign in button on the home screen::"; exit 1; fi
+if [ -z "$signin" ]; then echo "::error title=No Sign in button on the home screen::Looked for an enabled element labelled Sign in in ui.xml"; exit 1; fi
 adb shell input tap $signin
 tap=
 for _ in $(seq 1 15); do
@@ -81,7 +81,7 @@ for _ in $(seq 1 15); do
 done
 adb exec-out screencap -p >"$out/login.png" || true
 if [ -z "$tap" ]; then
-  echo "::error title=Google button missing or disabled::$(grep -oE '(text|content-desc)="[^"]+"' "$out/login.xml" | head -25 | tr '\n' ' ')"
+  echo "::error title=Google button missing or disabled::screen dump: $( [ -f "$out/login.xml" ] && grep -oE '(text|content-desc)="[^"]+"' "$out/login.xml" | head -25 | tr '\n' ' ' || echo 'uiautomator could not read the sign-in screen')"
   exit 1
 fi
 adb shell input tap $tap
@@ -94,5 +94,5 @@ if grep -q "FATAL EXCEPTION" "$out/logcat-google.txt" && grep -A3 "FATAL EXCEPTI
   echo "::error title=App crashed on Google sign-in::$(grep -A12 'FATAL EXCEPTION' "$out/logcat-google.txt" | head -20 | cut -c1-240 | awk '{printf "%s%%0A", $0}')"
   exit 1
 fi
-adb shell pidof "$app" >/dev/null || { echo "::error title=App closed on Google sign-in::$front"; exit 1; }
+adb shell pidof "$app" >/dev/null || { echo "::error title=App closed on Google sign-in::front activity: ${front:-unknown}"; exit 1; }
 echo "::notice title=Google button tapped, no crash::front: $front | on screen: $(grep -oE '(text|content-desc)="[^"]+"' "$out/google.xml" 2>/dev/null | sort -u | head -20 | tr '\n' ' ')"

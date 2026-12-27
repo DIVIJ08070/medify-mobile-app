@@ -20,14 +20,15 @@ import {
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { AlertCircle, CheckCircle2, ChevronRight, Info } from "lucide-react-native";
-import { colors, fonts, HIT, radius, shadow, space } from "@/lib/theme";
+import { colors, elevation, fonts, HIT, radius, space } from "@/lib/theme";
+import { Press } from "@/components/motion";
 
 /* ---------- text ---------- */
 
 type Variant = "display" | "title" | "heading" | "body" | "bodyStrong" | "small" | "smallStrong" | "eyebrow" | "caption";
 
 const textStyles: Record<Variant, TextStyle> = {
-  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, letterSpacing: -0.6, color: colors.ink },
+  display: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, letterSpacing: -0.8, color: colors.ink },
   title: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, letterSpacing: -0.4, color: colors.ink },
   heading: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, letterSpacing: -0.2, color: colors.ink },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.inkSoft },
@@ -102,8 +103,9 @@ export function Button({
           backgroundColor: pressed ? c.pressed : c.bg,
           borderColor: c.border ?? "transparent",
           opacity: off && !loading ? 0.45 : 1,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
+          transform: [{ scale: pressed ? 0.97 : 1 }],
         },
+        kind === "primary" && !off ? elevation.glow : null,
         style,
       ]}
     >
@@ -159,9 +161,9 @@ export function Card({ children, style, padded = true }: { children: ReactNode; 
 
 export function PressableCard({ children, style, ...rest }: PressableProps & { style?: StyleProp<ViewStyle>; children: ReactNode }) {
   return (
-    <Pressable accessibilityRole="button" {...rest} style={({ pressed }) => [s.card, { padding: space.lg }, pressed && { backgroundColor: colors.sand }, style]}>
+    <Press accessibilityRole="button" {...rest} style={[s.card, { padding: space.lg }, style]}>
       {children}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -358,13 +360,31 @@ export function Screen({
   );
 }
 
-export function SectionTitle({ title, action }: { title: string; action?: ReactNode }) {
+export function SectionTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <Row style={{ justifyContent: "space-between", marginBottom: -space.sm }}>
-      <T v="heading" accessibilityRole="header">
-        {title}
-      </T>
+    <Row style={{ justifyContent: "space-between", alignItems: "flex-end", marginBottom: -space.sm }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T v="heading" accessibilityRole="header">
+          {title}
+        </T>
+        {subtitle ? <T v="small">{subtitle}</T> : null}
+      </View>
       {action}
+    </Row>
+  );
+}
+
+/** Big page title for tabs without the brand header. */
+export function PageTitle({ eyebrow, title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
+  return (
+    <Row style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
+      <View style={{ flex: 1, gap: 4 }}>
+        {eyebrow ? <T v="eyebrow">{eyebrow}</T> : null}
+        <T v="display" accessibilityRole="header">
+          {title}
+        </T>
+      </View>
+      {right}
     </Row>
   );
 }
@@ -373,10 +393,10 @@ const s = StyleSheet.create({
   btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: radius.pill, borderWidth: 1 },
   btnText: { fontFamily: fonts.bodyBold, letterSpacing: 0.1 },
   iconBtn: { alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
-  card: { backgroundColor: colors.paper, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, ...shadow },
+  card: { backgroundColor: colors.paper, borderRadius: radius.xl - 4, borderCurve: "continuous", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(22,33,29,0.08)", ...elevation.card },
   listRow: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14, minHeight: 64 },
   listRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  tile: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  tile: { width: 40, height: 40, borderRadius: 13, borderCurve: "continuous", alignItems: "center", justifyContent: "center" },
   chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, alignSelf: "flex-start" },
   chipText: { fontFamily: fonts.bodyBold, fontSize: 12 },
   banner: { flexDirection: "row", gap: 10, padding: 14, borderRadius: radius.md, alignItems: "flex-start" },
@@ -395,6 +415,6 @@ const s = StyleSheet.create({
   },
   seg: { flexDirection: "row", backgroundColor: colors.sand, borderRadius: radius.pill, padding: 4 },
   segItem: { flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, paddingHorizontal: 8 },
-  segOn: { backgroundColor: colors.paper, ...shadow },
+  segOn: { backgroundColor: colors.paper, ...elevation.card },
   segText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.muted },
 });
